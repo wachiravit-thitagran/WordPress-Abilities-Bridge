@@ -10,10 +10,10 @@ namespace WP_Ability;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Scoped filesystem inspection and private-workspace operations.
+ * Portable WordPress filesystem inspection and bounded data-file operations.
  *
+ * Roots are computed from WordPress runtime paths, with no plugin-specific folders.
  * No arbitrary absolute paths, symlink traversal, executable writes, or deletes.
- * Administrators can extend root policies in server-side PHP via the filter.
  */
 final class Filesystem_Abilities extends Domain_Abilities_Base {
 	const READ_LIMIT  = 131072;
@@ -77,7 +77,7 @@ final class Filesystem_Abilities extends Domain_Abilities_Base {
 		$read  = array( $this, 'can_read' );
 		$write = array( $this, 'can_write' );
 
-		$this->register( 'wordpress/filesystem-roots', __( 'List File Roots', 'wp-ability' ), __( 'Lists configured filesystem scopes and read/write policies; no path outside a configured scope is accessible.', 'wp-ability' ), $this->empty_schema(), array( $this, 'roots_list' ), $read, true, false, true );
+		$this->register( 'wordpress/filesystem-roots', __( 'List File Roots', 'wp-ability' ), __( 'Lists portable WordPress filesystem scopes and their read/write policies; no custom root setup required.', 'wp-ability' ), $this->empty_schema(), array( $this, 'roots_list' ), $read, true, false, true );
 		$this->register( 'wordpress/filesystem-stat', __( 'Inspect File Metadata', 'wp-ability' ), __( 'Returns file or folder size and modification time within a scoped root.', 'wp-ability' ), $base, array( $this, 'stat' ), $read, true, false, true );
 		$this->register(
 			'wordpress/filesystem-list',
@@ -181,7 +181,7 @@ final class Filesystem_Abilities extends Domain_Abilities_Base {
 		$this->register(
 			'wordpress/filesystem-mkdir',
 			__( 'Create Private Directory', 'wp-ability' ),
-			__( 'Creates one directory under an explicitly writable root, without symlink traversal.', 'wp-ability' ),
+			__( 'Creates one directory in a standard writable WordPress data scope without symlink traversal.', 'wp-ability' ),
 			array(
 				'type'                 => 'object',
 				'properties'           => array(
@@ -203,7 +203,7 @@ final class Filesystem_Abilities extends Domain_Abilities_Base {
 		$this->register(
 			'wordpress/filesystem-write',
 			__( 'Write Private File', 'wp-ability' ),
-			__( 'Atomically creates or replaces a bounded non-executable file under an explicitly writable root.', 'wp-ability' ),
+			__( 'Atomically writes bounded data files in WordPress content or uploads; WordPress code directories are protected.', 'wp-ability' ),
 			array(
 				'type'                 => 'object',
 				'properties'           => array(
@@ -232,8 +232,8 @@ final class Filesystem_Abilities extends Domain_Abilities_Base {
 			true,
 			false
 		);
-		$this->register( 'wordpress/filesystem-copy', __( 'Copy File', 'wp-ability' ), __( 'Copies a bounded allowed file into an explicitly writable root without overwriting unless requested.', 'wp-ability' ), $dest, array( $this, 'copy_file' ), $write, false, true, false );
-		$this->register( 'wordpress/filesystem-move', __( 'Move Private File', 'wp-ability' ), __( 'Moves a file between explicitly writable roots; source must also be writable and overwrite requires opt-in.', 'wp-ability' ), $dest, array( $this, 'move_file' ), $write, false, true, false );
+		$this->register( 'wordpress/filesystem-copy', __( 'Copy File', 'wp-ability' ), __( 'Copies an approved data file to a writable WordPress data scope; overwrite requires opt-in.', 'wp-ability' ), $dest, array( $this, 'copy_file' ), $write, false, true, false );
+		$this->register( 'wordpress/filesystem-move', __( 'Move Private File', 'wp-ability' ), __( 'Moves approved data files between writable WordPress content and uploads scopes; overwrite requires opt-in.', 'wp-ability' ), $dest, array( $this, 'move_file' ), $write, false, true, false );
 	}
 
 	/** Restrict inspection to administrators. */
@@ -247,49 +247,49 @@ final class Filesystem_Abilities extends Domain_Abilities_Base {
 	}
 
 	/**
-	 * Configured root names, NOT paths supplied by a caller.
-	 * Custom extensions must be installed as trusted server-side PHP filters.
+	 * Discover portable scopes from the live WordPress installation.
+	 *
+	 * The caller selects any relative subdirectory. No plugin-specific folder
+	 * names, filesystem paths, custom roots or server-side filters are needed.
+	 *
+	 * @return array
 	 */
 	private function roots() {
 		$uploads = wp_upload_dir( null, false );
-		$roots   = array(
-			'site'      => array(
+		return array(
+			'site'    => array(
 				'path'     => ABSPATH,
 				'writable' => false,
 			),
-			'uploads'   => array(
-				'path'     => isset( $uploads['basedir'] ) ? $uploads['basedir'] : WP_CONTENT_DIR . '/uploads',
-				'writable' => false,
+			'content' => array(
+				'path'     => WP_CONTENT_DIR,
+				'writable' => true,
 			),
-			'plugins'   => array(
-				'path'     => WP_PLUGIN_DIR,
-				'writable' => false,
-			),
-			'themes'    => array(
-				'path'     => get_theme_root(),
-				'writable' => false,
-			),
-			'updraft'   => array(
-				'path'     => WP_CONTENT_DIR . '/updraft',
-				'writable' => false,
-			),
-			'upgrade'   => array(
-				'path'     => WP_CONTENT_DIR . '/upgrade',
-				'writable' => false,
-			),
-			'cache'     => array(
-				'path'     => WP_CONTENT_DIR . '/cache',
-				'writable' => false,
-			),
-			// Outside public_html (and the WordPress web root) by default.
-			'workspace' => array(
-				'path'     => dirname( untrailingslashit( ABSPATH ) ) . '/.wp-ability-workspace',
+			'uploads' => array(
+				'path'     => $uploads['basedir'],
 				'writable' => true,
 			),
 		);
-		$custom = apply_filters( 'wp_ability_filesystem_roots', $roots );
+	}
 
-		return is_array( $custom ) ? $custom : $roots;
+	/**
+	 * Protect the WordPress-managed executable code trees on any site.
+	 *
+	 * These paths are discovered from WordPress rather than guessed from
+	 * folder names or deployment-specific configuration.
+	 *
+	 * @param string $path Resolved destination or source path.
+	 * @return bool
+	 */
+	private function is_code_path( $path ) {
+		$protected = array( WP_PLUGIN_DIR, get_theme_root(), WPMU_PLUGIN_DIR );
+		foreach ( $protected as $directory ) {
+			$base = realpath( $directory );
+			if ( false !== $base && ( $path === $base || 0 === strpos( $path, $base . '/' ) ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** Return available logical root names and their policies. */
@@ -302,7 +302,7 @@ final class Filesystem_Abilities extends Domain_Abilities_Base {
 			$items[] = array(
 				'root'            => $name,
 				'base'            => $config['path'],
-				'exists'          => is_dir( $config['path'] ) && ! is_link( $config['path'] ),
+				'exists'          => is_dir( $config['path'] ),
 				'writable_policy' => ! empty( $config['writable'] ),
 			);
 		}
@@ -331,14 +331,13 @@ final class Filesystem_Abilities extends Domain_Abilities_Base {
 		if ( $mutate && empty( $policy['writable'] ) ) {
 			return new \WP_Error( 'wp_ability_filesystem_readonly', 'This filesystem root is read-only.' );
 		}
-		$base = untrailingslashit( $policy['path'] );
-		if ( is_link( $base ) ) {
-			return new \WP_Error( 'wp_ability_filesystem_symlink', 'Filesystem root is a symlink.' );
+		// WordPress may not create the uploads directory until first use.
+		// Initialize only its WordPress-derived base when a mutation is requested.
+		if ( $mutate && 'uploads' === $name && ! is_dir( $policy['path'] ) && ! is_link( $policy['path'] ) ) {
+			wp_mkdir_p( $policy['path'] );
 		}
-		if ( $mutate && 'workspace' === $name && ! file_exists( $base ) && is_dir( dirname( $base ) ) ) {
-			@mkdir( $base, 0700 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
-		}
-		$real_base = realpath( $base );
+		// Trusted WordPress constants may legitimately resolve through a symlink.
+		$real_base = realpath( untrailingslashit( $policy['path'] ) );
 		if ( false === $real_base || ! is_dir( $real_base ) ) {
 			return new \WP_Error( 'wp_ability_filesystem_root_missing', 'Filesystem root is unavailable.' );
 		}
@@ -370,6 +369,9 @@ final class Filesystem_Abilities extends Domain_Abilities_Base {
 				}
 			}
 		}
+		if ( $mutate && $this->is_code_path( $walk ) ) {
+			return new \WP_Error( 'wp_ability_filesystem_code_protected', 'WordPress-managed code directories are not writable through this ability.' );
+		}
 		if ( $exists && ! file_exists( $walk ) ) {
 			return new \WP_Error( 'wp_ability_filesystem_missing', 'File or directory does not exist.' );
 		}
@@ -386,9 +388,9 @@ final class Filesystem_Abilities extends Domain_Abilities_Base {
 	 */
 	private function content_allowed( $path, $writing = false ) {
 		$extension = strtolower( pathinfo( $path, PATHINFO_EXTENSION ) );
-		$allowed   = array( 'txt', 'md', 'log', 'json', 'csv', 'yaml', 'yml', 'xml', 'css', 'js' );
+		$allowed   = array( 'txt', 'md', 'log', 'json', 'csv', 'yaml', 'yml' );
 		if ( ! $writing ) {
-			$allowed = array_merge( $allowed, array( 'png', 'jpg', 'jpeg', 'webp', 'gif', 'pdf' ) );
+			$allowed = array_merge( $allowed, array( 'xml', 'css', 'js', 'png', 'jpg', 'jpeg', 'webp', 'gif', 'pdf' ) );
 		}
 		return in_array( $extension, $allowed, true );
 	}

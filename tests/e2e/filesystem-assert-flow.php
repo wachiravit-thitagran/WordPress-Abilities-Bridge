@@ -17,13 +17,24 @@ foreach ( array( 'roots', 'list', 'stat', 'usage', 'read', 'mkdir', 'write', 'co
 	}
 }
 $roots = wp_get_ability( 'wordpress/filesystem-roots' )->execute( array() );
-if ( is_wp_error( $roots ) || empty( $roots['roots'] ) ) {
-	WP_CLI::error( 'Cannot enumerate filesystem roots.' );
+if ( is_wp_error( $roots ) || array( 'site', 'content', 'uploads' ) !== array_column( $roots['roots'], 'root' ) ) {
+	WP_CLI::error( 'Portable scopes were not discovered.' );
 }
+$folder = 'ci-files-' . wp_generate_password( 10, false );
+$created = wp_get_ability( 'wordpress/filesystem-mkdir' )->execute(
+	array(
+		'root' => 'uploads',
+		'path' => $folder,
+	)
+);
+if ( is_wp_error( $created ) || empty( $created['created'] ) ) {
+	WP_CLI::error( 'Cannot make test folder without custom configuration.' );
+}
+
 $write = wp_get_ability( 'wordpress/filesystem-write' )->execute(
 	array(
-		'root'      => 'workspace',
-		'path'      => 'ci-fixture.json',
+		'root'      => 'uploads',
+		'path'      => $folder . '/ci-fixture.json',
 		'content'   => '{"ok":true}',
 		'overwrite' => true,
 	)
@@ -33,25 +44,25 @@ if ( is_wp_error( $write ) || empty( $write['written'] ) ) {
 }
 $read = wp_get_ability( 'wordpress/filesystem-read' )->execute(
 	array(
-		'root' => 'workspace',
-		'path' => 'ci-fixture.json',
+		'root' => 'uploads',
+		'path' => $folder . '/ci-fixture.json',
 	)
 );
 if ( is_wp_error( $read ) || '{"ok":true}' !== $read['content'] ) {
 	WP_CLI::error( 'Native filesystem read failed.' );
 }
-$listing = wp_get_ability( 'wordpress/filesystem-list' )->execute( array( 'root' => 'workspace' ) );
+$listing = wp_get_ability( 'wordpress/filesystem-list' )->execute( array( 'root' => 'uploads', 'path' => $folder ) );
 if ( is_wp_error( $listing ) || empty( $listing['entries'] ) ) {
 	WP_CLI::error( 'Native filesystem listing failed.' );
 }
-$usage = wp_get_ability( 'wordpress/filesystem-usage' )->execute( array( 'root' => 'workspace' ) );
+$usage = wp_get_ability( 'wordpress/filesystem-usage' )->execute( array( 'root' => 'uploads' ) );
 if ( is_wp_error( $usage ) || $usage['total_bytes'] < strlen( '{"ok":true}' ) ) {
 	WP_CLI::error( 'Native filesystem usage scan failed.' );
 }
 $denied = wp_get_ability( 'wordpress/filesystem-write' )->execute(
 	array(
-		'root'    => 'plugins',
-		'path'    => 'unsafe.php',
+		'root'    => 'content',
+		'path'    => 'plugins/unsafe.json',
 		'content' => '<?php exit;',
 	)
 );
@@ -69,19 +80,19 @@ if ( ! is_wp_error( $denied ) ) {
 }
 $copied = wp_get_ability( 'wordpress/filesystem-copy' )->execute(
 	array(
-		'source_root'      => 'workspace',
-		'source_path'      => 'ci-fixture.json',
-		'destination_root' => 'workspace',
-		'destination_path' => 'ci-copy.json',
+		'source_root'      => 'uploads',
+		'source_path'      => $folder . '/ci-fixture.json',
+		'destination_root' => 'uploads',
+		'destination_path' => $folder . '/ci-copy.json',
 		'overwrite'        => true,
 	)
 );
 $moved  = wp_get_ability( 'wordpress/filesystem-move' )->execute(
 	array(
-		'source_root'      => 'workspace',
-		'source_path'      => 'ci-copy.json',
-		'destination_root' => 'workspace',
-		'destination_path' => 'ci-moved.json',
+		'source_root'      => 'uploads',
+		'source_path'      => $folder . '/ci-copy.json',
+		'destination_root' => 'uploads',
+		'destination_path' => $folder . '/ci-moved.json',
 		'overwrite'        => true,
 	)
 );
