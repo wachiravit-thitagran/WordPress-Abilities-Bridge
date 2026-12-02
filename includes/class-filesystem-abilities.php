@@ -21,6 +21,10 @@ final class Filesystem_Abilities extends Domain_Abilities_Base {
 	const COPY_LIMIT = 10485760;
 	const SCAN_LIMIT = 10000;
 
+	/**
+	 * Register filesystem hooks.
+	 * @return void
+	 */
 	public function __construct() {
 		add_action( 'wp_abilities_api_init', array( $this, 'register_abilities' ) );
 	}
@@ -244,6 +248,13 @@ final class Filesystem_Abilities extends Domain_Abilities_Base {
 	}
 
 	/** Explicit content extensions: never expose PHP, configuration or backup archive bytes. */
+	/**
+	 * Verify a file extension is approved.
+	 *
+	 * @param string $path Absolute file path.
+	 * @param bool $writing Whether this is a write operation.
+	 * @return bool
+	 */
 	private function content_allowed( $path, $writing = false ) {
 		$extension = strtolower( pathinfo( $path, PATHINFO_EXTENSION ) );
 		$allowed   = array( 'txt', 'md', 'log', 'json', 'csv', 'yaml', 'yml', 'xml', 'css', 'js' );
@@ -254,6 +265,13 @@ final class Filesystem_Abilities extends Domain_Abilities_Base {
 	}
 
 	/** Metadata without following symlinks. */
+	/**
+	 * Read file metadata without following links.
+	 *
+	 * @param string $file Absolute file path.
+	 * @param string $name Entry name.
+	 * @return array
+	 */
 	private function metadata( $file, $name ) {
 		$type = is_link( $file ) ? 'symlink' : ( is_dir( $file ) ? 'directory' : 'file' );
 		return array(
@@ -264,6 +282,12 @@ final class Filesystem_Abilities extends Domain_Abilities_Base {
 		);
 	}
 
+	/**
+	 * Inspect file or directory metadata.
+	 *
+	 * @param array $input Ability input.
+	 * @return array|\WP_Error
+	 */
 	public function stat( array $input ) {
 		$relative = isset( $input['path'] ) ? $input['path'] : '';
 		$file = $this->resolve( $input['root'], $relative );
@@ -273,6 +297,12 @@ final class Filesystem_Abilities extends Domain_Abilities_Base {
 		return array( 'root' => $input['root'], 'path' => $relative, 'entry' => $this->metadata( $file, basename( $file ) ) );
 	}
 
+	/**
+	 * List paginated directory entries.
+	 *
+	 * @param array $input Ability input.
+	 * @return array|\WP_Error
+	 */
 	public function files_list( array $input ) {
 		$path = isset( $input['path'] ) ? $input['path'] : '';
 		$dir  = $this->resolve( $input['root'], $path );
@@ -305,6 +335,12 @@ final class Filesystem_Abilities extends Domain_Abilities_Base {
 		);
 	}
 
+	/**
+	 * Scan disk usage with strict bounds.
+	 *
+	 * @param array $input Ability input.
+	 * @return array|\WP_Error
+	 */
 	public function usage( array $input ) {
 		$path = isset( $input['path'] ) ? $input['path'] : '';
 		$dir  = $this->resolve( $input['root'], $path );
@@ -369,6 +405,12 @@ final class Filesystem_Abilities extends Domain_Abilities_Base {
 		);
 	}
 
+	/**
+	 * Read bounded file contents.
+	 *
+	 * @param array $input Ability input.
+	 * @return array|\WP_Error
+	 */
 	public function read_file( array $input ) {
 		$file = $this->resolve( $input['root'], $input['path'] );
 		if ( is_wp_error( $file ) ) {
@@ -410,6 +452,12 @@ final class Filesystem_Abilities extends Domain_Abilities_Base {
 		);
 	}
 
+	/**
+	 * Create a private directory.
+	 *
+	 * @param array $input Ability input.
+	 * @return array|\WP_Error
+	 */
 	public function make_directory( array $input ) {
 		$dir = $this->resolve( $input['root'], $input['path'], false, true );
 		if ( is_wp_error( $dir ) ) {
@@ -422,6 +470,14 @@ final class Filesystem_Abilities extends Domain_Abilities_Base {
 	}
 
 	/** Finalize a temporary file in the same directory. */
+	/**
+	 * Install a temporary file atomically.
+	 *
+	 * @param string $temp Temporary file path.
+	 * @param string $target Destination file path.
+	 * @param bool $overwrite Replace existing destination.
+	 * @return true|\WP_Error
+	 */
 	private function install_temp( $temp, $target, $overwrite ) {
 		if ( file_exists( $target ) && ! $overwrite ) {
 			return new \WP_Error( 'wp_ability_filesystem_exists', 'Destination exists; overwrite is disabled.' );
@@ -432,6 +488,12 @@ final class Filesystem_Abilities extends Domain_Abilities_Base {
 		return true;
 	}
 
+	/**
+	 * Write approved private file content.
+	 *
+	 * @param array $input Ability input.
+	 * @return array|\WP_Error
+	 */
 	public function write_file( array $input ) {
 		$target = $this->resolve( $input['root'], $input['path'], false, true );
 		if ( is_wp_error( $target ) ) {
@@ -469,6 +531,12 @@ final class Filesystem_Abilities extends Domain_Abilities_Base {
 		}
 	}
 
+	/**
+	 * Copy allowed content into a writable root.
+	 *
+	 * @param array $input Ability input.
+	 * @return array|\WP_Error
+	 */
 	public function copy_file( array $input ) {
 		$source = $this->resolve( $input['source_root'], $input['source_path'] );
 		$target = $this->resolve( $input['destination_root'], $input['destination_path'], false, true );
@@ -507,6 +575,12 @@ final class Filesystem_Abilities extends Domain_Abilities_Base {
 		}
 	}
 
+	/**
+	 * Move a file between writable roots.
+	 *
+	 * @param array $input Ability input.
+	 * @return array|\WP_Error
+	 */
 	public function move_file( array $input ) {
 		$source = $this->resolve( $input['source_root'], $input['source_path'], true, true );
 		$target = $this->resolve( $input['destination_root'], $input['destination_path'], false, true );

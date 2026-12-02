@@ -11,15 +11,28 @@ use WP_Ability\Filesystem_Abilities;
  * Validate WordPress authorization and filesystem containment.
  */
 class FilesystemAbilitiesTest extends WP_UnitTestCase {
-	/** @var string */
+	/**
+	 * Fixture path.
+	 *
+	 * @var string
+	 */
 	private $fixture;
 
-	/** @var callable */
+	/**
+	 * Root policy callback.
+	 *
+	 * @var callable
+	 */
 	private $roots_filter;
 
-	/** @var Filesystem_Abilities */
+	/**
+	 * Subject under test.
+	 *
+	 * @var Filesystem_Abilities
+	 */
 	private $filesystem;
 
+	/** Prepare a temporary root and administrator. */
 	public function setUp(): void {
 		parent::setUp();
 		$this->fixture = trailingslashit( WP_CONTENT_DIR ) . 'filesystem-test-' . wp_generate_password( 10, false );
@@ -35,6 +48,7 @@ class FilesystemAbilitiesTest extends WP_UnitTestCase {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 	}
 
+	/** Remove test-only temporary files. */
 	public function tearDown(): void {
 		remove_filter( 'wp_ability_filesystem_roots', $this->roots_filter );
 		if ( is_dir( $this->fixture ) ) {

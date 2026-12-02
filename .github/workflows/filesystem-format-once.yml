@@ -1,0 +1,44 @@
+name: One-time format filesystem contribution
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/filesystem-format-once.yml'
+permissions:
+  contents: write
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          tools: composer
+      - name: Install formatter
+        run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Format filesystem contribution
+        shell: bash
+        run: |
+          set +e
+          vendor/bin/phpcbf --standard=phpcs.xml.dist includes/class-filesystem-abilities.php includes/class-ability-schemas.php tests/phpunit/FilesystemAbilitiesTest.php tests/e2e/filesystem-assert-flow.php
+          rc=$?
+          set -e
+          if [ "$rc" -gt 1 ]; then
+            echo "::error::PHPCBF exited $rc."
+            exit "$rc"
+          fi
+          git diff --check
+      - name: Commit formatted code
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- includes/class-filesystem-abilities.php includes/class-ability-schemas.php tests/phpunit/FilesystemAbilitiesTest.php tests/e2e/filesystem-assert-flow.php
+          if ! git diff --cached --quiet; then
+            git commit -m 'style(filesystem): apply WordPress coding standards [skip release]'
+            git push origin HEAD:main
+          fi
