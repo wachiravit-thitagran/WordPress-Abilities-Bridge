@@ -9,6 +9,7 @@ use WP_Ability\Comment_Abilities;
 use WP_Ability\Content_Abilities;
 use WP_Ability\Cron_Abilities;
 use WP_Ability\Maintenance_Abilities;
+use WP_Ability\Filesystem_Abilities;
 use WP_Ability\Media_Abilities;
 use WP_Ability\Option_Abilities;
 use WP_Ability\Taxonomy_Abilities;
@@ -63,6 +64,7 @@ class PlatformHardeningTest extends WP_UnitTestCase {
 				Option_Abilities::class,
 				Cron_Abilities::class,
 				Maintenance_Abilities::class,
+				Filesystem_Abilities::class,
 				Comment_Abilities::class,
 			) as $class_name
 		) {

@@ -105,6 +105,7 @@ curl -kfsS "https://127.0.0.1:$PORT/fixture-v1.zip" -o /dev/null
 "${WP[@]}" plugin is-active wordpress-abilities-bridge
 "${WP[@]}" eval-file "$REPO_ROOT/tests/e2e/assert-flow.php" ability
 "${WP[@]}" eval-file "$REPO_ROOT/tests/e2e/assert-flow.php" discovery
+"${WP[@]}" eval-file "$REPO_ROOT/tests/e2e/filesystem-assert-flow.php"
 
 PACKAGE_V1="https://127.0.0.1:$PORT/fixture-v1.zip"
 PACKAGE_V2="https://127.0.0.1:$PORT/fixture-v2.zip"

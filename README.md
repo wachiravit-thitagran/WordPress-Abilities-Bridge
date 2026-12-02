@@ -142,6 +142,28 @@ The bridge preserves its existing `wordpress/*` names for compatibility while pu
 
 The registrar never replaces an ability name that is already registered. This lets future WordPress Core abilities take ownership without a duplicate registration conflict.
 
+## Scoped filesystem abilities (0.5.3+)
+
+These administrator-only operations use configured logical root names, rather than arbitrary absolute server paths.
+
+| Ability | Purpose |
+| --- | --- |
+| wordpress/filesystem-roots | List configured roots and read/write policies |
+| wordpress/filesystem-stat | File metadata, byte size and modified time |
+| wordpress/filesystem-list | Paginated children with file sizes |
+| wordpress/filesystem-usage | Bounded recursive size scan with complete/incomplete flag |
+| wordpress/filesystem-read | UTF-8 or Base64 chunks of allowed files, up to 128 KiB |
+| wordpress/filesystem-mkdir | Create a private subdirectory |
+| wordpress/filesystem-write | Atomically write non-executable data, up to 256 KiB |
+| wordpress/filesystem-copy | Copy approved files up to 10 MiB to a writable scope |
+| wordpress/filesystem-move | Move files between explicitly writable roots |
+
+Read-only roots: site, uploads, plugins, themes, updraft, upgrade, and cache. Writable default root: workspace, located at dirname(ABSPATH)/.wp-ability-workspace, outside the public site webroot.
+
+The wp_ability_filesystem_roots filter allows trusted server-side PHP code to extend root policies. No API argument can add absolute paths or grant write access. Reading requires manage_options; writes require manage_options and upload_files. Hidden paths, traversal and symlink traversal are rejected. PHP files, configuration files and ZIP backups cannot be read as content; writes are restricted to non-executable file types. No generic delete operation is provided.
+
+For disk investigations call filesystem-list with root=updraft, then filesystem-usage with max_depth=5 and max_entries=5000. If the scan reports complete=false, total_bytes is only a lower bound. Do not delete backups without verifying restorable remote copies.
+
 ## Media abilities
 
 Media management uses WordPress attachment APIs and capability checks:

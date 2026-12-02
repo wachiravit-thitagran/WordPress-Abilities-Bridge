@@ -3,7 +3,7 @@
  * Plugin Name: WordPress Abilities Bridge
  * Plugin URI: https://github.com/wachiravit-thitagran/WordPress-Abilities-Bridge
  * Description: Exposes WordPress Core functionality as secure, permission-aware abilities through the native WordPress Abilities API.
- * Version: 0.5.2
+ * Version: 0.5.3
  * Requires at least: 6.9
  * Requires PHP: 7.4
  * Author: Wachiravit Thitagran
@@ -15,7 +15,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-defined( 'WP_ABILITY_VERSION' ) || define( 'WP_ABILITY_VERSION', '0.5.2' );
+defined( 'WP_ABILITY_VERSION' ) || define( 'WP_ABILITY_VERSION', '0.5.3' );
 
 require_once __DIR__ . '/includes/class-ability-schemas.php';
 require_once __DIR__ . '/includes/class-ability-registrar.php';
@@ -27,6 +27,7 @@ require_once __DIR__ . '/includes/class-media-abilities.php';
 require_once __DIR__ . '/includes/class-option-abilities.php';
 require_once __DIR__ . '/includes/class-cron-abilities.php';
 require_once __DIR__ . '/includes/class-maintenance-abilities.php';
+require_once __DIR__ . '/includes/class-filesystem-abilities.php';
 require_once __DIR__ . '/includes/class-comment-abilities.php';
 require_once __DIR__ . '/includes/class-package-integrity-verifier.php';
 require_once __DIR__ . '/includes/class-github-self-updater.php';
@@ -54,6 +55,7 @@ function wp_ability_boot() {
 	new WP_Ability\Option_Abilities();
 	new WP_Ability\Cron_Abilities();
 	new WP_Ability\Maintenance_Abilities();
+	new WP_Ability\Filesystem_Abilities();
 	new WP_Ability\Comment_Abilities();
 	new WP_Ability\GitHub_Self_Updater();
 	new WP_Ability\Audit_Context();

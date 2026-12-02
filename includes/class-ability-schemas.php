@@ -86,6 +86,31 @@ final class Ability_Schemas {
 				'updates'             => array( 'type' => 'object' ),
 				'results'             => array( 'type' => array( 'array', 'object' ) ),
 			);
+		} elseif ( 0 === strpos( $ability_name, 'wordpress/filesystem-' ) ) {
+			$properties = array(
+				'roots'           => array( 'type' => 'array', 'items' => array( 'type' => 'object' ) ),
+				'root'            => array( 'type' => 'string' ),
+				'path'            => array( 'type' => 'string' ),
+				'entry'           => array( 'type' => 'object' ),
+				'entries'         => array( 'type' => 'array', 'items' => array( 'type' => 'object' ) ),
+				'total'           => array( 'type' => 'integer' ),
+				'next_offset'     => array( 'type' => array( 'integer', 'null' ) ),
+				'total_bytes'     => array( 'type' => 'integer' ),
+				'bytes_read'      => array( 'type' => 'integer' ),
+				'content'         => array( 'type' => 'string' ),
+				'encoding'        => array( 'type' => 'string' ),
+				'files'           => array( 'type' => 'integer' ),
+				'directories'     => array( 'type' => 'integer' ),
+				'scanned_entries' => array( 'type' => 'integer' ),
+				'skipped'         => array( 'type' => 'integer' ),
+				'complete'        => array( 'type' => 'boolean' ),
+				'created'         => array( 'type' => 'boolean' ),
+				'written'         => array( 'type' => 'boolean' ),
+				'copied'          => array( 'type' => 'boolean' ),
+				'moved'           => array( 'type' => 'boolean' ),
+				'bytes'           => array( 'type' => 'integer' ),
+				'sha256'          => array( 'type' => 'string' ),
+			);
 		} elseif ( 0 === strpos( $ability_name, 'wordpress/theme-' ) ) {
 			$properties = array(
 				'stylesheet'          => array( 'type' => 'string' ),
