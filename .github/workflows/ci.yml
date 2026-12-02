@@ -123,6 +123,18 @@ jobs:
           extensions: mysqli, curl, zip
           tools: wp-cli
 
+      - name: Ensure WP-CLI is installed
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v wp >/dev/null 2>&1; then
+            curl -fL --retry 6 --retry-all-errors --retry-delay 3 \
+              https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar \
+              -o /tmp/wp-cli.phar
+            sudo install -m 0755 /tmp/wp-cli.phar /usr/local/bin/wp
+          fi
+          wp --info
+
       - name: Install E2E system dependencies
         run: |
           sudo apt-get update
@@ -185,6 +197,18 @@ jobs:
           php-version: '8.1'
           extensions: mysqli, curl, zip
           tools: wp-cli
+
+      - name: Ensure WP-CLI is installed
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v wp >/dev/null 2>&1; then
+            curl -fL --retry 6 --retry-all-errors --retry-delay 3 \
+              https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar \
+              -o /tmp/wp-cli.phar
+            sudo install -m 0755 /tmp/wp-cli.phar /usr/local/bin/wp
+          fi
+          wp --info
 
       - name: Install Multisite E2E system dependencies
         run: |
