@@ -219,7 +219,10 @@ class FilesystemAbilitiesTest extends WP_UnitTestCase {
 		$this->assertSame(
 			'{"generic":true}',
 			$this->filesystem->read_file(
-				array( 'root' => 'content', 'path' => $folder . '/portable.json' )
+				array(
+					'root' => 'content',
+					'path' => $folder . '/portable.json',
+				)
 			)['content']
 		);
 		$plugin_base = realpath( WP_PLUGIN_DIR );
@@ -228,7 +231,11 @@ class FilesystemAbilitiesTest extends WP_UnitTestCase {
 			$relative = ltrim( substr( $plugin_base, strlen( $content_base ) ), '/' ) . '/cannot-write.json';
 			$this->assertWPError(
 				$this->filesystem->write_file(
-					array( 'root' => 'content', 'path' => $relative, 'content' => '{}' )
+					array(
+						'root'    => 'content',
+						'path'    => $relative,
+						'content' => '{}',
+					)
 				)
 			);
 		}

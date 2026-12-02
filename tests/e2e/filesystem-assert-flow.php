@@ -51,7 +51,12 @@ $read = wp_get_ability( 'wordpress/filesystem-read' )->execute(
 if ( is_wp_error( $read ) || '{"ok":true}' !== $read['content'] ) {
 	WP_CLI::error( 'Native filesystem read failed.' );
 }
-$listing = wp_get_ability( 'wordpress/filesystem-list' )->execute( array( 'root' => 'uploads', 'path' => $folder ) );
+$listing = wp_get_ability( 'wordpress/filesystem-list' )->execute(
+	array(
+		'root' => 'uploads',
+		'path' => $folder,
+	)
+);
 if ( is_wp_error( $listing ) || empty( $listing['entries'] ) ) {
 	WP_CLI::error( 'Native filesystem listing failed.' );
 }
