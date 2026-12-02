@@ -88,11 +88,17 @@ final class Ability_Schemas {
 			);
 		} elseif ( 0 === strpos( $ability_name, 'wordpress/filesystem-' ) ) {
 			$properties = array(
-				'roots'           => array( 'type' => 'array', 'items' => array( 'type' => 'object' ) ),
+				'roots'           => array(
+					'type'  => 'array',
+					'items' => array( 'type' => 'object' ),
+				),
 				'root'            => array( 'type' => 'string' ),
 				'path'            => array( 'type' => 'string' ),
 				'entry'           => array( 'type' => 'object' ),
-				'entries'         => array( 'type' => 'array', 'items' => array( 'type' => 'object' ) ),
+				'entries'         => array(
+					'type'  => 'array',
+					'items' => array( 'type' => 'object' ),
+				),
 				'total'           => array( 'type' => 'integer' ),
 				'next_offset'     => array( 'type' => array( 'integer', 'null' ) ),
 				'total_bytes'     => array( 'type' => 'integer' ),

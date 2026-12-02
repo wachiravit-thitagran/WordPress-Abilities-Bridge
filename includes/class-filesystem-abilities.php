@@ -16,13 +16,14 @@ defined( 'ABSPATH' ) || exit;
  * Administrators can extend root policies in server-side PHP via the filter.
  */
 final class Filesystem_Abilities extends Domain_Abilities_Base {
-	const READ_LIMIT = 131072;
+	const READ_LIMIT  = 131072;
 	const WRITE_LIMIT = 262144;
-	const COPY_LIMIT = 10485760;
-	const SCAN_LIMIT = 10000;
+	const COPY_LIMIT  = 10485760;
+	const SCAN_LIMIT  = 10000;
 
 	/**
 	 * Register filesystem hooks.
+	 *
 	 * @return void
 	 */
 	public function __construct() {
@@ -35,22 +36,40 @@ final class Filesystem_Abilities extends Domain_Abilities_Base {
 			return;
 		}
 
-		$path = array( 'type' => 'string', 'default' => '' );
-		$root = array( 'type' => 'string', 'minLength' => 1 );
-		$base = array(
+		$path  = array(
+			'type'    => 'string',
+			'default' => '',
+		);
+		$root  = array(
+			'type'      => 'string',
+			'minLength' => 1,
+		);
+		$base  = array(
 			'type'                 => 'object',
-			'properties'           => array( 'root' => $root, 'path' => $path ),
+			'properties'           => array(
+				'root' => $root,
+				'path' => $path,
+			),
 			'required'             => array( 'root' ),
 			'additionalProperties' => false,
 		);
-		$dest = array(
+		$dest  = array(
 			'type'                 => 'object',
 			'properties'           => array(
 				'source_root'      => $root,
-				'source_path'      => array( 'type' => 'string', 'minLength' => 1 ),
+				'source_path'      => array(
+					'type'      => 'string',
+					'minLength' => 1,
+				),
 				'destination_root' => $root,
-				'destination_path' => array( 'type' => 'string', 'minLength' => 1 ),
-				'overwrite'        => array( 'type' => 'boolean', 'default' => false ),
+				'destination_path' => array(
+					'type'      => 'string',
+					'minLength' => 1,
+				),
+				'overwrite'        => array(
+					'type'    => 'boolean',
+					'default' => false,
+				),
 			),
 			'required'             => array( 'source_root', 'source_path', 'destination_root', 'destination_path' ),
 			'additionalProperties' => false,
@@ -60,72 +79,158 @@ final class Filesystem_Abilities extends Domain_Abilities_Base {
 
 		$this->register( 'wordpress/filesystem-roots', __( 'List File Roots', 'wp-ability' ), __( 'Lists configured filesystem scopes and read/write policies; no path outside a configured scope is accessible.', 'wp-ability' ), $this->empty_schema(), array( $this, 'roots_list' ), $read, true, false, true );
 		$this->register( 'wordpress/filesystem-stat', __( 'Inspect File Metadata', 'wp-ability' ), __( 'Returns file or folder size and modification time within a scoped root.', 'wp-ability' ), $base, array( $this, 'stat' ), $read, true, false, true );
-		$this->register( 'wordpress/filesystem-list', __( 'List Files', 'wp-ability' ), __( 'Lists bounded directory entries with size and modification time; symlinks are never followed.', 'wp-ability' ),
+		$this->register(
+			'wordpress/filesystem-list',
+			__( 'List Files', 'wp-ability' ),
+			__( 'Lists bounded directory entries with size and modification time; symlinks are never followed.', 'wp-ability' ),
 			array(
 				'type'                 => 'object',
 				'properties'           => array(
-					'root' => $root,
-					'path' => $path,
-					'offset' => array( 'type' => 'integer', 'minimum' => 0, 'default' => 0 ),
-					'limit' => array( 'type' => 'integer', 'minimum' => 1, 'maximum' => 200, 'default' => 100 ),
+					'root'   => $root,
+					'path'   => $path,
+					'offset' => array(
+						'type'    => 'integer',
+						'minimum' => 0,
+						'default' => 0,
+					),
+					'limit'  => array(
+						'type'    => 'integer',
+						'minimum' => 1,
+						'maximum' => 200,
+						'default' => 100,
+					),
 				),
 				'required'             => array( 'root' ),
 				'additionalProperties' => false,
 			),
-			array( $this, 'files_list' ), $read, true, false, true
+			array( $this, 'files_list' ),
+			$read,
+			true,
+			false,
+			true
 		);
-		$this->register( 'wordpress/filesystem-usage', __( 'Measure Directory Usage', 'wp-ability' ), __( 'Scans directory sizes with depth and entry limits; reports incomplete scans and never follows symlinks.', 'wp-ability' ),
+		$this->register(
+			'wordpress/filesystem-usage',
+			__( 'Measure Directory Usage', 'wp-ability' ),
+			__( 'Scans directory sizes with depth and entry limits; reports incomplete scans and never follows symlinks.', 'wp-ability' ),
 			array(
 				'type'                 => 'object',
 				'properties'           => array(
-					'root' => $root,
-					'path' => $path,
-					'max_depth' => array( 'type' => 'integer', 'minimum' => 0, 'maximum' => 12, 'default' => 5 ),
-					'max_entries' => array( 'type' => 'integer', 'minimum' => 1, 'maximum' => self::SCAN_LIMIT, 'default' => 5000 ),
+					'root'        => $root,
+					'path'        => $path,
+					'max_depth'   => array(
+						'type'    => 'integer',
+						'minimum' => 0,
+						'maximum' => 12,
+						'default' => 5,
+					),
+					'max_entries' => array(
+						'type'    => 'integer',
+						'minimum' => 1,
+						'maximum' => self::SCAN_LIMIT,
+						'default' => 5000,
+					),
 				),
 				'required'             => array( 'root' ),
 				'additionalProperties' => false,
 			),
-			array( $this, 'usage' ), $read, true, false, true
+			array( $this, 'usage' ),
+			$read,
+			true,
+			false,
+			true
 		);
-		$this->register( 'wordpress/filesystem-read', __( 'Read File Chunk', 'wp-ability' ), __( 'Reads a bounded chunk of allowed text or image content from a scoped root; secrets and executable files are excluded.', 'wp-ability' ),
+		$this->register(
+			'wordpress/filesystem-read',
+			__( 'Read File Chunk', 'wp-ability' ),
+			__( 'Reads a bounded chunk of allowed text or image content from a scoped root; secrets and executable files are excluded.', 'wp-ability' ),
 			array(
 				'type'                 => 'object',
 				'properties'           => array(
-					'root' => $root,
-					'path' => array( 'type' => 'string', 'minLength' => 1 ),
-					'offset' => array( 'type' => 'integer', 'minimum' => 0, 'default' => 0 ),
-					'max_bytes' => array( 'type' => 'integer', 'minimum' => 1, 'maximum' => self::READ_LIMIT, 'default' => 65536 ),
-					'encoding' => array( 'type' => 'string', 'enum' => array( 'utf8', 'base64' ), 'default' => 'utf8' ),
+					'root'      => $root,
+					'path'      => array(
+						'type'      => 'string',
+						'minLength' => 1,
+					),
+					'offset'    => array(
+						'type'    => 'integer',
+						'minimum' => 0,
+						'default' => 0,
+					),
+					'max_bytes' => array(
+						'type'    => 'integer',
+						'minimum' => 1,
+						'maximum' => self::READ_LIMIT,
+						'default' => 65536,
+					),
+					'encoding'  => array(
+						'type'    => 'string',
+						'enum'    => array( 'utf8', 'base64' ),
+						'default' => 'utf8',
+					),
 				),
 				'required'             => array( 'root', 'path' ),
 				'additionalProperties' => false,
 			),
-			array( $this, 'read_file' ), $read, true, false, true
+			array( $this, 'read_file' ),
+			$read,
+			true,
+			false,
+			true
 		);
-		$this->register( 'wordpress/filesystem-mkdir', __( 'Create Private Directory', 'wp-ability' ), __( 'Creates one directory under an explicitly writable root, without symlink traversal.', 'wp-ability' ),
-			array(
-				'type'                 => 'object',
-				'properties'           => array( 'root' => $root, 'path' => array( 'type' => 'string', 'minLength' => 1 ) ),
-				'required'             => array( 'root', 'path' ),
-				'additionalProperties' => false,
-			),
-			array( $this, 'make_directory' ), $write, false, false, false
-		);
-		$this->register( 'wordpress/filesystem-write', __( 'Write Private File', 'wp-ability' ), __( 'Atomically creates or replaces a bounded non-executable file under an explicitly writable root.', 'wp-ability' ),
+		$this->register(
+			'wordpress/filesystem-mkdir',
+			__( 'Create Private Directory', 'wp-ability' ),
+			__( 'Creates one directory under an explicitly writable root, without symlink traversal.', 'wp-ability' ),
 			array(
 				'type'                 => 'object',
 				'properties'           => array(
 					'root' => $root,
-					'path' => array( 'type' => 'string', 'minLength' => 1 ),
-					'content' => array( 'type' => 'string' ),
-					'encoding' => array( 'type' => 'string', 'enum' => array( 'utf8', 'base64' ), 'default' => 'utf8' ),
-					'overwrite' => array( 'type' => 'boolean', 'default' => false ),
+					'path' => array(
+						'type'      => 'string',
+						'minLength' => 1,
+					),
+				),
+				'required'             => array( 'root', 'path' ),
+				'additionalProperties' => false,
+			),
+			array( $this, 'make_directory' ),
+			$write,
+			false,
+			false,
+			false
+		);
+		$this->register(
+			'wordpress/filesystem-write',
+			__( 'Write Private File', 'wp-ability' ),
+			__( 'Atomically creates or replaces a bounded non-executable file under an explicitly writable root.', 'wp-ability' ),
+			array(
+				'type'                 => 'object',
+				'properties'           => array(
+					'root'      => $root,
+					'path'      => array(
+						'type'      => 'string',
+						'minLength' => 1,
+					),
+					'content'   => array( 'type' => 'string' ),
+					'encoding'  => array(
+						'type'    => 'string',
+						'enum'    => array( 'utf8', 'base64' ),
+						'default' => 'utf8',
+					),
+					'overwrite' => array(
+						'type'    => 'boolean',
+						'default' => false,
+					),
 				),
 				'required'             => array( 'root', 'path', 'content' ),
 				'additionalProperties' => false,
 			),
-			array( $this, 'write_file' ), $write, false, true, false
+			array( $this, 'write_file' ),
+			$write,
+			false,
+			true,
+			false
 		);
 		$this->register( 'wordpress/filesystem-copy', __( 'Copy File', 'wp-ability' ), __( 'Copies a bounded allowed file into an explicitly writable root without overwriting unless requested.', 'wp-ability' ), $dest, array( $this, 'copy_file' ), $write, false, true, false );
 		$this->register( 'wordpress/filesystem-move', __( 'Move Private File', 'wp-ability' ), __( 'Moves a file between explicitly writable roots; source must also be writable and overwrite requires opt-in.', 'wp-ability' ), $dest, array( $this, 'move_file' ), $write, false, true, false );
@@ -148,15 +253,39 @@ final class Filesystem_Abilities extends Domain_Abilities_Base {
 	private function roots() {
 		$uploads = wp_upload_dir( null, false );
 		$roots   = array(
-			'site'      => array( 'path' => ABSPATH, 'writable' => false ),
-			'uploads'   => array( 'path' => isset( $uploads['basedir'] ) ? $uploads['basedir'] : WP_CONTENT_DIR . '/uploads', 'writable' => false ),
-			'plugins'   => array( 'path' => WP_PLUGIN_DIR, 'writable' => false ),
-			'themes'    => array( 'path' => get_theme_root(), 'writable' => false ),
-			'updraft'   => array( 'path' => WP_CONTENT_DIR . '/updraft', 'writable' => false ),
-			'upgrade'   => array( 'path' => WP_CONTENT_DIR . '/upgrade', 'writable' => false ),
-			'cache'     => array( 'path' => WP_CONTENT_DIR . '/cache', 'writable' => false ),
+			'site'      => array(
+				'path'     => ABSPATH,
+				'writable' => false,
+			),
+			'uploads'   => array(
+				'path'     => isset( $uploads['basedir'] ) ? $uploads['basedir'] : WP_CONTENT_DIR . '/uploads',
+				'writable' => false,
+			),
+			'plugins'   => array(
+				'path'     => WP_PLUGIN_DIR,
+				'writable' => false,
+			),
+			'themes'    => array(
+				'path'     => get_theme_root(),
+				'writable' => false,
+			),
+			'updraft'   => array(
+				'path'     => WP_CONTENT_DIR . '/updraft',
+				'writable' => false,
+			),
+			'upgrade'   => array(
+				'path'     => WP_CONTENT_DIR . '/upgrade',
+				'writable' => false,
+			),
+			'cache'     => array(
+				'path'     => WP_CONTENT_DIR . '/cache',
+				'writable' => false,
+			),
 			// Outside public_html (and the WordPress web root) by default.
-			'workspace' => array( 'path' => dirname( untrailingslashit( ABSPATH ) ) . '/.wp-ability-workspace', 'writable' => true ),
+			'workspace' => array(
+				'path'     => dirname( untrailingslashit( ABSPATH ) ) . '/.wp-ability-workspace',
+				'writable' => true,
+			),
 		);
 		$custom = apply_filters( 'wp_ability_filesystem_roots', $roots );
 
@@ -171,9 +300,9 @@ final class Filesystem_Abilities extends Domain_Abilities_Base {
 				continue;
 			}
 			$items[] = array(
-				'root' => $name,
-				'base' => $config['path'],
-				'exists' => is_dir( $config['path'] ) && ! is_link( $config['path'] ),
+				'root'            => $name,
+				'base'            => $config['path'],
+				'exists'          => is_dir( $config['path'] ) && ! is_link( $config['path'] ),
 				'writable_policy' => ! empty( $config['writable'] ),
 			);
 		}
@@ -252,7 +381,7 @@ final class Filesystem_Abilities extends Domain_Abilities_Base {
 	 * Verify a file extension is approved.
 	 *
 	 * @param string $path Absolute file path.
-	 * @param bool $writing Whether this is a write operation.
+	 * @param bool   $writing Whether this is a write operation.
 	 * @return bool
 	 */
 	private function content_allowed( $path, $writing = false ) {
@@ -275,9 +404,9 @@ final class Filesystem_Abilities extends Domain_Abilities_Base {
 	private function metadata( $file, $name ) {
 		$type = is_link( $file ) ? 'symlink' : ( is_dir( $file ) ? 'directory' : 'file' );
 		return array(
-			'name' => $name,
-			'type' => $type,
-			'size_bytes' => 'file' === $type ? (int) @filesize( $file ) : 0, // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+			'name'          => $name,
+			'type'          => $type,
+			'size_bytes'    => 'file' === $type ? (int) @filesize( $file ) : 0, // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 			'modified_unix' => (int) @filemtime( $file ), // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 		);
 	}
@@ -290,11 +419,15 @@ final class Filesystem_Abilities extends Domain_Abilities_Base {
 	 */
 	public function stat( array $input ) {
 		$relative = isset( $input['path'] ) ? $input['path'] : '';
-		$file = $this->resolve( $input['root'], $relative );
+		$file     = $this->resolve( $input['root'], $relative );
 		if ( is_wp_error( $file ) ) {
 			return $file;
 		}
-		return array( 'root' => $input['root'], 'path' => $relative, 'entry' => $this->metadata( $file, basename( $file ) ) );
+		return array(
+			'root'  => $input['root'],
+			'path'  => $relative,
+			'entry' => $this->metadata( $file, basename( $file ) ),
+		);
 	}
 
 	/**
@@ -318,19 +451,24 @@ final class Filesystem_Abilities extends Domain_Abilities_Base {
 		if ( false === $names ) {
 			return new \WP_Error( 'wp_ability_filesystem_unreadable', 'Unable to list this directory.' );
 		}
-		$names = array_values( array_filter( $names, static function ( $item ) {
-			return '' !== $item && '.' !== $item[0];
-		} ) );
+		$names = array_values(
+			array_filter(
+				$names,
+				static function ( $item ) {
+					return '' !== $item && '.' !== $item[0];
+				}
+			)
+		);
 		$total = count( $names );
 		$files = array();
 		foreach ( array_slice( $names, $offset, $limit ) as $name ) {
 			$files[] = $this->metadata( $dir . '/' . $name, $name );
 		}
 		return array(
-			'root' => $input['root'],
-			'path' => $path,
-			'entries' => $files,
-			'total' => $total,
+			'root'        => $input['root'],
+			'path'        => $path,
+			'entries'     => $files,
+			'total'       => $total,
 			'next_offset' => $offset + count( $files ) < $total ? $offset + count( $files ) : null,
 		);
 	}
@@ -350,21 +488,21 @@ final class Filesystem_Abilities extends Domain_Abilities_Base {
 		if ( ! is_dir( $dir ) ) {
 			return new \WP_Error( 'wp_ability_filesystem_not_directory', 'Expected a directory.' );
 		}
-		$depth = isset( $input['max_depth'] ) ? min( 12, max( 0, (int) $input['max_depth'] ) ) : 5;
-		$limit = isset( $input['max_entries'] ) ? min( self::SCAN_LIMIT, max( 1, (int) $input['max_entries'] ) ) : 5000;
-		$queue = array( array( $dir, 0 ) );
-		$bytes = 0;
-		$count = 0;
-		$folders = 0;
-		$files = 0;
-		$skipped = 0;
+		$depth    = isset( $input['max_depth'] ) ? min( 12, max( 0, (int) $input['max_depth'] ) ) : 5;
+		$limit    = isset( $input['max_entries'] ) ? min( self::SCAN_LIMIT, max( 1, (int) $input['max_entries'] ) ) : 5000;
+		$queue    = array( array( $dir, 0 ) );
+		$bytes    = 0;
+		$count    = 0;
+		$folders  = 0;
+		$files    = 0;
+		$skipped  = 0;
 		$complete = true;
-		$start = microtime( true );
+		$start    = microtime( true );
 		while ( $queue ) {
 			$frame = array_shift( $queue );
 			$names = @scandir( $frame[0] ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 			if ( false === $names ) {
-				$skipped++;
+				++$skipped;
 				$complete = false;
 				continue;
 			}
@@ -376,32 +514,32 @@ final class Filesystem_Abilities extends Domain_Abilities_Base {
 					$complete = false;
 					break 2;
 				}
-				$count++;
+				++$count;
 				$child = $frame[0] . '/' . $name;
 				if ( is_link( $child ) ) {
-					$skipped++;
+					++$skipped;
 				} elseif ( is_dir( $child ) ) {
-					$folders++;
+					++$folders;
 					if ( $frame[1] < $depth ) {
 						$queue[] = array( $child, $frame[1] + 1 );
 					} else {
 						$complete = false;
 					}
 				} elseif ( is_file( $child ) ) {
-					$files++;
+					++$files;
 					$bytes += max( 0, (int) @filesize( $child ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 				}
 			}
 		}
 		return array(
-			'root' => $input['root'],
-			'path' => $path,
-			'total_bytes' => $bytes,
-			'files' => $files,
-			'directories' => $folders,
+			'root'            => $input['root'],
+			'path'            => $path,
+			'total_bytes'     => $bytes,
+			'files'           => $files,
+			'directories'     => $folders,
 			'scanned_entries' => $count,
-			'skipped' => $skipped,
-			'complete' => $complete,
+			'skipped'         => $skipped,
+			'complete'        => $complete,
 		);
 	}
 
@@ -436,18 +574,18 @@ final class Filesystem_Abilities extends Domain_Abilities_Base {
 		if ( false === $data ) {
 			return new \WP_Error( 'wp_ability_filesystem_unreadable', 'Unable to read file.' );
 		}
-		$next = $offset + strlen( $data );
+		$next    = $offset + strlen( $data );
 		$encoded = 'base64' === $encoding ? base64_encode( $data ) : wp_check_invalid_utf8( $data, true );
 		if ( 'utf8' === $encoding && $encoded !== $data ) {
 			return new \WP_Error( 'wp_ability_filesystem_encoding_invalid', 'Use base64 for binary or non-UTF-8 content.' );
 		}
 		return array(
-			'root' => $input['root'],
-			'path' => $input['path'],
-			'content' => $encoded,
-			'encoding' => $encoding,
+			'root'        => $input['root'],
+			'path'        => $input['path'],
+			'content'     => $encoded,
+			'encoding'    => $encoding,
 			'total_bytes' => $size,
-			'bytes_read' => strlen( $data ),
+			'bytes_read'  => strlen( $data ),
 			'next_offset' => $next < $size ? $next : null,
 		);
 	}
@@ -466,7 +604,11 @@ final class Filesystem_Abilities extends Domain_Abilities_Base {
 		if ( file_exists( $dir ) || ! is_dir( dirname( $dir ) ) || ! @mkdir( $dir, 0700 ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 			return new \WP_Error( 'wp_ability_filesystem_mkdir_failed', 'The new directory must not exist and its parent must be writable.' );
 		}
-		return array( 'created' => true, 'root' => $input['root'], 'path' => $input['path'] );
+		return array(
+			'created' => true,
+			'root'    => $input['root'],
+			'path'    => $input['path'],
+		);
 	}
 
 	/** Finalize a temporary file in the same directory. */
@@ -475,7 +617,7 @@ final class Filesystem_Abilities extends Domain_Abilities_Base {
 	 *
 	 * @param string $temp Temporary file path.
 	 * @param string $target Destination file path.
-	 * @param bool $overwrite Replace existing destination.
+	 * @param bool   $overwrite Replace existing destination.
 	 * @return true|\WP_Error
 	 */
 	private function install_temp( $temp, $target, $overwrite ) {
@@ -523,7 +665,13 @@ final class Filesystem_Abilities extends Domain_Abilities_Base {
 			if ( is_wp_error( $done ) ) {
 				return $done;
 			}
-			return array( 'written' => true, 'root' => $input['root'], 'path' => $input['path'], 'bytes' => strlen( $content ), 'sha256' => hash( 'sha256', $content ) );
+			return array(
+				'written' => true,
+				'root'    => $input['root'],
+				'path'    => $input['path'],
+				'bytes'   => strlen( $content ),
+				'sha256'  => hash( 'sha256', $content ),
+			);
 		} finally {
 			if ( file_exists( $tmp ) ) {
 				@unlink( $tmp ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
@@ -567,7 +715,10 @@ final class Filesystem_Abilities extends Domain_Abilities_Base {
 			if ( is_wp_error( $done ) ) {
 				return $done;
 			}
-			return array( 'copied' => true, 'bytes' => (int) filesize( $target ) );
+			return array(
+				'copied' => true,
+				'bytes'  => (int) filesize( $target ),
+			);
 		} finally {
 			if ( file_exists( $tmp ) ) {
 				@unlink( $tmp ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged

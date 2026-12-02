@@ -20,13 +20,23 @@ $roots = wp_get_ability( 'wordpress/filesystem-roots' )->execute( array() );
 if ( is_wp_error( $roots ) || empty( $roots['roots'] ) ) {
 	WP_CLI::error( 'Cannot enumerate filesystem roots.' );
 }
-$write = wp_get_ability( 'wordpress/filesystem-write' )->execute( array(
-	'root' => 'workspace', 'path' => 'ci-fixture.json', 'content' => '{"ok":true}', 'overwrite' => true,
-) );
+$write = wp_get_ability( 'wordpress/filesystem-write' )->execute(
+	array(
+		'root'      => 'workspace',
+		'path'      => 'ci-fixture.json',
+		'content'   => '{"ok":true}',
+		'overwrite' => true,
+	)
+);
 if ( is_wp_error( $write ) || empty( $write['written'] ) ) {
 	WP_CLI::error( 'Native filesystem write failed.' );
 }
-$read = wp_get_ability( 'wordpress/filesystem-read' )->execute( array( 'root' => 'workspace', 'path' => 'ci-fixture.json' ) );
+$read = wp_get_ability( 'wordpress/filesystem-read' )->execute(
+	array(
+		'root' => 'workspace',
+		'path' => 'ci-fixture.json',
+	)
+);
 if ( is_wp_error( $read ) || '{"ok":true}' !== $read['content'] ) {
 	WP_CLI::error( 'Native filesystem read failed.' );
 }
@@ -38,24 +48,43 @@ $usage = wp_get_ability( 'wordpress/filesystem-usage' )->execute( array( 'root' 
 if ( is_wp_error( $usage ) || $usage['total_bytes'] < strlen( '{"ok":true}' ) ) {
 	WP_CLI::error( 'Native filesystem usage scan failed.' );
 }
-$denied = wp_get_ability( 'wordpress/filesystem-write' )->execute( array(
-	'root' => 'plugins', 'path' => 'unsafe.php', 'content' => '<?php exit;',
-) );
+$denied = wp_get_ability( 'wordpress/filesystem-write' )->execute(
+	array(
+		'root'    => 'plugins',
+		'path'    => 'unsafe.php',
+		'content' => '<?php exit;',
+	)
+);
 if ( ! is_wp_error( $denied ) ) {
 	WP_CLI::error( 'Plugin PHP writes were not rejected.' );
 }
-$denied = wp_get_ability( 'wordpress/filesystem-read' )->execute( array( 'root' => 'site', 'path' => '../wp-config.php' ) );
+$denied = wp_get_ability( 'wordpress/filesystem-read' )->execute(
+	array(
+		'root' => 'site',
+		'path' => '../wp-config.php',
+	)
+);
 if ( ! is_wp_error( $denied ) ) {
 	WP_CLI::error( 'Path traversal was not rejected.' );
 }
-$copied = wp_get_ability( 'wordpress/filesystem-copy' )->execute( array(
-	'source_root' => 'workspace', 'source_path' => 'ci-fixture.json',
-	'destination_root' => 'workspace', 'destination_path' => 'ci-copy.json', 'overwrite' => true,
-) );
-$moved = wp_get_ability( 'wordpress/filesystem-move' )->execute( array(
-	'source_root' => 'workspace', 'source_path' => 'ci-copy.json',
-	'destination_root' => 'workspace', 'destination_path' => 'ci-moved.json', 'overwrite' => true,
-) );
+$copied = wp_get_ability( 'wordpress/filesystem-copy' )->execute(
+	array(
+		'source_root'      => 'workspace',
+		'source_path'      => 'ci-fixture.json',
+		'destination_root' => 'workspace',
+		'destination_path' => 'ci-copy.json',
+		'overwrite'        => true,
+	)
+);
+$moved  = wp_get_ability( 'wordpress/filesystem-move' )->execute(
+	array(
+		'source_root'      => 'workspace',
+		'source_path'      => 'ci-copy.json',
+		'destination_root' => 'workspace',
+		'destination_path' => 'ci-moved.json',
+		'overwrite'        => true,
+	)
+);
 if ( is_wp_error( $copied ) || is_wp_error( $moved ) || empty( $copied['copied'] ) || empty( $moved['moved'] ) ) {
 	WP_CLI::error( 'Native filesystem copy/move failed.' );
 }
